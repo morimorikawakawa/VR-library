@@ -2,23 +2,35 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 検索エンジン除外設定（情報漏洩対策） -->
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <!-- iPad/iPhoneでのダブルタップ拡大防止・画面フィット -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VR図書館</title>
     <!-- 360度写真を見るためのPannellum -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
     <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
     <style>
+        /* Apple端末・Windows端末共通の基本設定 */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
         body {
             margin: 0;
-            font-family: sans-serif;
+            font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
             background: #222;
-            overflow: hidden; /* スクロールバー非表示 */
+            overflow: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
         }
         
-        /* 360度写真 */
+        /* 360度写真（iPad Safariのアドレスバー対策で100dvhを使用） */
         #panorama {
             width: 100vw;
             height: 100vh;
+            height: 100dvh;
         }
 
         /* スタート画面 */
@@ -27,7 +39,8 @@
             top: 0;
             left: 0;
             width: 100%;
-            height: 100%;
+            height: 100vh;
+            height: 100dvh;
             z-index: 1000;
             background: #222;
         }
@@ -36,6 +49,7 @@
             height: 100%;
             object-fit: contain;
             display: block;
+            pointer-events: none;
         }
         #start-button {
             position: absolute;
@@ -52,6 +66,7 @@
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
             transition: transform 0.2s, background 0.2s;
+            white-space: nowrap;
         }
         #start-button:hover {
             background: #5d3f20;
@@ -61,18 +76,18 @@
         /* 左上UIコンテナ */
         #top-left-ui {
             position: absolute;
-            top: 20px;
-            left: 20px;
+            top: 16px;
+            left: 16px;
             z-index: 10;
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 10px;
+            gap: 8px;
         }
 
         /* UI共通: ヘッダー情報の背景 */
         .info-panel {
-            background: rgba(0, 0, 0, 0.7);
+            background: rgba(0, 0, 0, 0.75);
             color: white;
             border-radius: 10px;
             font-weight: bold;
@@ -81,14 +96,14 @@
 
         /* 現在地 */
         #location-name {
-            padding: 12px 20px;
-            font-size: 24px;
+            padding: 10px 18px;
+            font-size: 22px;
         }
 
         /* 来館者数 */
         #visitor-number {
-            padding: 10px 16px;
-            font-size: 16px;
+            padding: 8px 14px;
+            font-size: 14px;
         }
 
         /* 借りたい本メモを開くボタン */
@@ -97,8 +112,8 @@
             color: white;
             border: 2px solid white;
             border-radius: 10px;
-            padding: 11px 18px;
-            font-size: 17px;
+            padding: 10px 16px;
+            font-size: 16px;
             font-weight: bold;
             cursor: pointer;
             box-shadow: 0 3px 10px rgba(0,0,0,0.5);
@@ -112,25 +127,26 @@
         /* ボタンを置く場所（画面下部） */
         .buttons {
             position: absolute;
-            bottom: 30px;
+            bottom: 24px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 10;
             display: flex;
-            gap: 16px;
+            gap: 12px;
             flex-wrap: wrap;
             justify-content: center;
-            max-width: 95%;
-            background: rgba(0,0,0,0.3);
-            padding: 10px 20px;
+            width: max-content;
+            max-width: 94vw;
+            background: rgba(0,0,0,0.4);
+            padding: 10px 16px;
             border-radius: 15px;
         }
 
-        /* ボタン */
+        /* 移動ボタン */
         .move-button {
             border: none;
             border-radius: 10px;
-            padding: 12px 20px;
+            padding: 12px 18px;
             background: white;
             color: #333;
             font-size: 16px;
@@ -143,7 +159,9 @@
             background: #f0f0f0;
             transform: translateY(-2px);
         }
-        /* 本棚切り替え・戻るボタンは色を変えて目立たせる */
+        .move-button:active {
+            transform: scale(0.96);
+        }
         .move-button.action-btn {
             background: #ffe3b0;
             color: #5a3d0f;
@@ -161,7 +179,8 @@
             top: 0;
             left: 0;
             width: 100%;
-            height: 100%;
+            height: 100vh;
+            height: 100dvh;
             background: rgba(0, 0, 0, 0.65);
             z-index: 100;
             justify-content: center;
@@ -169,19 +188,20 @@
         }
         #memo-modal {
             background: white;
-            width: 90%;
+            width: 92%;
             max-width: 480px;
-            max-height: 85vh;
+            max-height: 85dvh;
             border-radius: 16px;
-            padding: 24px;
+            padding: 20px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.6);
             display: flex;
             flex-direction: column;
-            box-sizing: border-box;
+            user-select: text;
+            -webkit-user-select: text;
         }
         #memo-modal h2 {
-            margin: 0 0 14px 0;
-            font-size: 22px;
+            margin: 0 0 12px 0;
+            font-size: 20px;
             color: #79552D;
             display: flex;
             align-items: center;
@@ -191,11 +211,11 @@
             background: #fdf8f2;
             border: 1px solid #eadbc8;
             border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 16px;
+            padding: 12px;
+            margin-bottom: 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
         .memo-form-row {
             display: flex;
@@ -209,7 +229,7 @@
         }
         .memo-form-row input {
             padding: 9px 12px;
-            font-size: 15px;
+            font-size: 16px;
             border: 1px solid #ccc;
             border-radius: 8px;
             outline: none;
@@ -234,17 +254,18 @@
         #memo-list-container {
             flex: 1;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             border-top: 1px solid #eee;
             border-bottom: 1px solid #eee;
             padding: 10px 0;
-            margin-bottom: 14px;
-            min-height: 120px;
+            margin-bottom: 12px;
+            min-height: 100px;
         }
         .memo-empty {
             text-align: center;
             color: #888;
             font-size: 14px;
-            padding: 30px 10px;
+            padding: 24px 10px;
         }
         .memo-item {
             display: flex;
@@ -324,7 +345,7 @@
         #memo-close-btn {
             background: #333;
             color: white;
-            padding: 10px 20px;
+            padding: 10px 18px;
         }
         #memo-close-btn:hover {
             background: #111;
@@ -335,86 +356,154 @@
            ===================================== */
         #map-container {
             position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 400px;
+            top: 16px;
+            right: 16px;
+            width: 390px;
+            max-width: 46vw;
             z-index: 20;
-            background: white;
+            background: rgba(255, 255, 255, 0.96);
+            border: 2px solid #79552D;
             border-radius: 12px;
             box-shadow: 0 4px 16px rgba(0,0,0,0.5);
             transition: width 0.3s;
         }
         #map-container.minimized {
-            width: 140px;
+            width: 145px;
         }
         #map-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 12px 0 12px;
+            padding: 8px 10px 4px 10px;
+            gap: 6px;
         }
         #map-header span {
             font-weight: bold;
             font-size: 15px;
-            color: #333;
+            color: #5a3d0f;
         }
-        #toggle-map-btn {
-            background: #eee;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            padding: 4px 10px;
+        .map-header-btns {
+            display: flex;
+            gap: 4px;
+        }
+        #toggle-map-btn, #coord-mode-btn {
+            background: #f3eadf;
+            border: 1px solid #c8b69e;
+            border-radius: 6px;
+            padding: 4px 9px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #5a3d0f;
+        }
+        #coord-mode-btn.active {
+            background: #dc2626;
+            color: white;
+            border-color: #991b1b;
+        }
+        #map-container.minimized #coord-mode-btn {
+            display: none;
         }
         
         #map-wrapper {
             position: relative;
             width: 100%;
-            padding: 10px; /* 元のコンテナと同じ余白を持たせる */
-            box-sizing: border-box;
+            padding: 8px;
+        }
+        #map-inner {
+            position: relative;
+            width: 100%;
         }
         #map-image {
             width: 100%;
             display: block;
             border-radius: 6px;
+            pointer-events: none;
         }
         #map-container.minimized #map-wrapper {
             display: none;
         }
 
-        /* 現在地を示す赤い丸 */
+        /* 現在地を示す赤い丸（脈打つアニメーション付き） */
         #map-marker {
             position: absolute;
             width: 18px; 
             height: 18px;
-            background: #ff3b3b;
+            background: #ef4444;
             border-radius: 50%;
-            border: 2px solid white;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+            border: 2.5px solid white;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
             transform: translate(-50%, -50%);
             z-index: 30;
-            transition: left 0.5s ease-out, top 0.5s ease-out;
+            transition: left 0.4s ease-out, top 0.4s ease-out;
+            pointer-events: none;
+        }
+        #map-marker::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid #ef4444;
+            transform: translate(-50%, -50%);
+            animation: pulseMarker 1.6s infinite ease-out;
+        }
+        @keyframes pulseMarker {
+            0% {
+                width: 100%;
+                height: 100%;
+                opacity: 1;
+            }
+            100% {
+                width: 240%;
+                height: 240%;
+                opacity: 0;
+            }
         }
         
         /* 地図上のクリック可能なピン */
         .clickable-pin {
             position: absolute;
-            width: 28px;
-            height: 28px;
-            background: transparent;
+            width: 24px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.01);
             border-radius: 50%;
             transform: translate(-50%, -50%);
             cursor: pointer;
             z-index: 25;
         }
-        .clickable-pin:hover::after {
+        .clickable-pin::after {
             content: '';
             position: absolute;
             top: 50%; left: 50%;
-            width: 14px; height: 14px;
-            background: rgba(44, 122, 123, 0.6);
+            width: 16px; height: 16px;
+            border: 1.5px dashed rgba(121, 85, 45, 0.35);
             border-radius: 50%;
             transform: translate(-50%, -50%);
+            transition: all 0.15s;
+        }
+        .clickable-pin:hover::after,
+        .clickable-pin:active::after {
+            width: 20px;
+            height: 20px;
+            background: rgba(217, 119, 6, 0.45);
+            border: 2px solid #d97706;
+        }
+
+        /* 座標調整用バー */
+        #coord-output {
+            display: none;
+            background: #1f2937;
+            color: #fde047;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 0 0 10px 10px;
+            text-align: center;
+            user-select: text;
+            -webkit-user-select: text;
         }
 
         /* ローディングインジケーター */
@@ -423,20 +512,72 @@
             top: 50%; left: 50%;
             transform: translate(-50%, -50%);
             color: white;
-            background: rgba(0,0,0,0.7);
+            background: rgba(0,0,0,0.75);
             padding: 15px 25px;
             border-radius: 10px;
             font-size: 18px;
             z-index: 40;
             display: none;
+            pointer-events: none;
+        }
+
+        /* =====================================
+           iPad（縦向き）・スマホ用の画面調整
+           ===================================== */
+        @media (max-width: 768px) {
+            #top-left-ui {
+                top: 10px;
+                left: 10px;
+                gap: 6px;
+            }
+            #location-name {
+                padding: 8px 12px;
+                font-size: 16px;
+            }
+            #visitor-number {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+            #memo-open-btn {
+                padding: 8px 12px;
+                font-size: 14px;
+            }
+            #map-container {
+                top: 10px;
+                right: 10px;
+                width: 220px;
+                max-width: 48vw;
+            }
+            #map-container.minimized {
+                width: 130px;
+            }
+            #map-header {
+                padding: 6px 8px 2px 8px;
+            }
+            #map-header span {
+                font-size: 13px;
+            }
+            #toggle-map-btn, #coord-mode-btn {
+                padding: 3px 6px;
+                font-size: 11px;
+            }
+            .buttons {
+                bottom: 14px;
+                gap: 8px;
+                padding: 8px 10px;
+            }
+            .move-button {
+                padding: 10px 13px;
+                font-size: 14px;
+            }
         }
     </style>
 </head>
-<body>
+<body oncontextmenu="return false;">
 
     <!-- 左上UI（現在地・来館者数・借りたい本メモボタン） -->
     <div id="top-left-ui">
-        <div id="location-name" class="info-panel">現在地：A</div>
+        <div id="location-name" class="info-panel">現在地：入り口</div>
         <div id="visitor-number" class="info-panel">来館者数を読み込んでいます…</div>
         <button id="memo-open-btn" onclick="openMemoModal()">📝 借りたい本メモ (<span id="memo-count">0</span>)</button>
     </div>
@@ -455,12 +596,18 @@
     <div id="map-container">
         <div id="map-header">
             <span>🗺 館内マップ</span>
-            <button id="toggle-map-btn" onclick="toggleMap()">とじる</button>
+            <div class="map-header-btns">
+                <button id="coord-mode-btn" onclick="toggleCoordMode()" title="地図上の座標を調べる">📍調整</button>
+                <button id="toggle-map-btn" onclick="toggleMap()">とじる</button>
+            </div>
         </div>
         <div id="map-wrapper">
-            <img src="map.png" id="map-image" alt="館内地図">
-            <div id="map-marker"></div>
+            <div id="map-inner" onclick="handleMapClick(event)">
+                <img src="map.jpg" id="map-image" alt="館内地図">
+                <div id="map-marker"></div>
+            </div>
         </div>
+        <div id="coord-output">地図をクリックすると座標が出ます</div>
     </div>
 
     <!-- 移動ボタン -->
@@ -495,25 +642,34 @@
 
     <script>
         /* ==================================================
-           設定データ
+           設定データ（マップ上の A〜O と完全一致）
+           ※画像ファイル名は元の A.jpg〜P.jpg のまま動作します
            ================================================== */
+        const SHOW_COORD_HELPER = false;
+
+        // 移動順：A_closed(入り口ドア閉) → A_open(入り口ドア開) → B〜O(館内通路)
+        const corridorOrder = [
+            "A_closed", "A_open",
+            "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"
+        ];
+
         const corridors = {
-            A: { name: "A", image: "A.jpg", yaw: 0 },
-            B: { name: "B", image: "B.jpg", yaw: 0 },
-            C: { name: "C", image: "C.jpg", yaw: 0 },
-            D: { name: "D", image: "D.jpg", yaw: -90 },
-            E: { name: "E", image: "E.jpg", yaw: 90 },
-            F: { name: "F", image: "F.jpg", yaw: 90 },
-            G: { name: "G", image: "G.jpg", yaw: 90 },
-            H: { name: "H", image: "H.jpg", yaw: 90 },
-            I: { name: "I", image: "I.jpg", yaw: 180 },
-            J: { name: "J", image: "J.jpg", yaw: -90 },
-            K: { name: "K", image: "K.jpg", yaw: -90 },
-            L: { name: "L", image: "L.jpg", yaw: 0 },
-            M: { name: "M", image: "M.jpg", yaw: 0 },
-            N: { name: "N", image: "N.jpg", yaw: -90 },
-            O: { name: "O", image: "O.jpg", yaw: -90 },
-            P: { name: "P", image: "P.jpg", yaw: -90 }
+            A_closed: { label: "入り口 A（ドア閉）", image: "A.jpg", yaw: 0,   mapKey: "A" },
+            A_open:   { label: "入り口 A（ドア開）", image: "B.jpg", yaw: 0,   mapKey: "A" },
+            B:        { label: "通路 B",            image: "C.jpg", yaw: 0,   mapKey: "B" },
+            C:        { label: "通路 C",            image: "D.jpg", yaw: -90, mapKey: "C" },
+            D:        { label: "通路 D",            image: "E.jpg", yaw: 90,  mapKey: "D" },
+            E:        { label: "通路 E",            image: "F.jpg", yaw: 90,  mapKey: "E" },
+            F:        { label: "通路 F",            image: "G.jpg", yaw: 90,  mapKey: "F" },
+            G:        { label: "通路 G",            image: "H.jpg", yaw: 90,  mapKey: "G" },
+            H:        { label: "通路 H",            image: "I.jpg", yaw: 180, mapKey: "H" },
+            I:        { label: "通路 I",            image: "J.jpg", yaw: -90, mapKey: "I" },
+            J:        { label: "通路 J",            image: "K.jpg", yaw: -90, mapKey: "J" },
+            K:        { label: "通路 K",            image: "L.jpg", yaw: 0,   mapKey: "K" },
+            L:        { label: "通路 L",            image: "M.jpg", yaw: 0,   mapKey: "L" },
+            M:        { label: "通路 M",            image: "N.jpg", yaw: -90, mapKey: "M" },
+            N:        { label: "通路 N",            image: "O.jpg", yaw: -90, mapKey: "N" },
+            O:        { label: "通路 O",            image: "P.jpg", yaw: -90, mapKey: "O" }
         };
 
         const shelves = {
@@ -538,51 +694,141 @@
             if(!shelves[i]) shelves[i] = { name: "本棚" + i, image: i + ".jpg" };
         }
 
+        // 各通路（B〜O）からアクセスできる本棚の対応表
         const corridorShelves = {
-            A: [], B: [], C: ["1","2","3"], D: ["4","5"], E: ["6","7"],
-            F: ["8","9","10"], G: ["11","12","13"], H: [], I: ["14","15","16"],
-            J: ["17","18","19","20"], K: ["21","22","23","45"], L: ["24","25","26"],
-            M: ["27","28"], N: ["29","30"], O: ["31","32","33","36","37","38","39"],
-            P: ["34","35","40","41","42","43","44"]
+            A_closed: [],
+            A_open: [],
+            B: ["1","2","3"],
+            C: ["4","5"],
+            D: ["6","7"],
+            E: ["8","9","10"],
+            F: ["11","12","13"],
+            G: [],
+            H: ["14","15","16"],
+            I: ["17","18","19","20"],
+            J: ["21","22","23","45"],
+            K: ["24","25","26"],
+            L: ["27","28"],
+            M: ["29","30"],
+            N: ["31","32","33","36","37","38","39"],
+            O: ["34","35","40","41","42","43","44"]
         };
 
+        /* マップ画像（A〜O）上の丸印の位置（%） */
         const mapPositions = {
-            A: { x: 86.5, y: 93 }, B: { x: 86.5, y: 93 }, C: { x: 86.5, y: 72 }, D: { x: 86.5, y: 31 },
-            E: { x: 86.5, y: 19 }, F: { x: 73, y: 19 }, G: { x: 58, y: 19 }, H: { x: 27, y: 19 },
-            I: { x: 16.5, y: 18 }, J: { x: 15, y: 81.5 }, K: { x: 26.5, y: 81.5 }, L: { x: 26.5, y: 35 },
-            M: { x: 42, y: 35 }, N: { x: 43.5, y: 81.5 }, O: { x: 58, y: 81.5 }, P: { x: 70, y: 81.5 },
-            shelf1: { x: 82.5, y: 60 }, shelf2: { x: 82.5, y: 48 }, shelf3: { x: 82.5, y: 36 },
-            shelf4: { x: 83, y: 13 }, shelf5: { x: 77, y: 13 }, shelf6: { x: 71, y: 13 },
-            shelf7: { x: 65, y: 13 }, shelf8: { x: 59, y: 13 }, shelf9: { x: 53, y: 13 },
-            shelf10: { x: 54, y: 24 }, shelf11: { x: 40, y: 24 }, shelf12: { x: 35.5, y: 24 },
-            shelf13: { x: 31.5, y: 24 }, shelf14: { x: 16, y: 31 }, shelf15: { x: 16, y: 43.5 },
-            shelf16: { x: 16, y: 55 }, shelf17: { x: 16, y: 66 }, shelf18: { x: 19, y: 70 },
-            shelf19: { x: 25, y: 68 }, shelf20: { x: 26, y: 63 }, shelf21: { x: 25, y: 55 },
-            shelf22: { x: 25, y: 43.5 }, shelf23: { x: 25, y: 31 }, shelf24: { x: 31.5, y: 31 },
-            shelf25: { x: 35.5, y: 31 }, shelf26: { x: 40, y: 31 }, shelf27: { x: 46.5, y: 43 },
-            shelf28: { x: 46.5, y: 57 }, shelf29: { x: 51, y: 85 }, shelf30: { x: 56, y: 85 },
-            shelf31: { x: 61, y: 85 }, shelf32: { x: 65, y: 85 }, shelf33: { x: 69, y: 85 },
-            shelf34: { x: 74, y: 85 }, shelf35: { x: 79, y: 85 }, shelf36: { x: 55, y: 57 },
-            shelf37: { x: 55, y: 43 }, shelf38: { x: 61, y: 57 }, shelf39: { x: 61, y: 43 },
-            shelf40: { x: 70, y: 57 }, shelf41: { x: 70, y: 43 }, shelf42: { x: 75, y: 36 },
-            shelf43: { x: 75, y: 48 }, shelf44: { x: 75, y: 60 }, shelf45: { x: 30, y: 60 }
+            A: { x: 89.2, y: 96.5 },
+            B: { x: 89.2, y: 71.5 },
+            C: { x: 88.6, y: 29.5 },
+            D: { x: 88.6, y: 15.8 },
+            E: { x: 74.5, y: 15.8 },
+            F: { x: 58.5, y: 15.8 },
+            G: { x: 24.5, y: 15.8 },
+            H: { x: 14.0, y: 15.8 },
+            I: { x: 12.8, y: 83.5 },
+            J: { x: 25.3, y: 83.5 },
+            K: { x: 25.8, y: 32.5 },
+            L: { x: 42.0, y: 32.8 },
+            M: { x: 44.0, y: 83.5 },
+            N: { x: 59.5, y: 83.5 },
+            O: { x: 73.8, y: 83.5 },
+
+            shelf1:  { x: 83.2, y: 60.5 },
+            shelf2:  { x: 83.2, y: 47.8 },
+            shelf3:  { x: 83.2, y: 35.0 },
+            shelf4:  { x: 85.0, y: 9.8 },
+            shelf5:  { x: 78.6, y: 9.8 },
+            shelf6:  { x: 72.3, y: 9.8 },
+            shelf7:  { x: 66.0, y: 9.8 },
+            shelf8:  { x: 59.8, y: 9.8 },
+            shelf9:  { x: 53.5, y: 9.8 },
+            shelf10: { x: 54.4, y: 20.8 },
+            shelf11: { x: 39.5, y: 22.0 },
+            shelf12: { x: 34.8, y: 22.0 },
+            shelf13: { x: 30.2, y: 22.0 },
+            shelf14: { x: 14.4, y: 29.5 },
+            shelf15: { x: 14.4, y: 42.2 },
+            shelf16: { x: 14.4, y: 54.5 },
+            shelf17: { x: 13.8, y: 65.5 },
+            shelf18: { x: 16.6, y: 72.5 },
+            shelf19: { x: 22.6, y: 70.5 },
+            shelf20: { x: 23.8, y: 62.5 },
+            shelf21: { x: 23.0, y: 53.8 },
+            shelf22: { x: 23.0, y: 41.8 },
+            shelf23: { x: 23.0, y: 29.5 },
+            shelf24: { x: 30.2, y: 31.8 },
+            shelf25: { x: 34.8, y: 31.8 },
+            shelf26: { x: 39.5, y: 31.8 },
+            shelf27: { x: 47.8, y: 41.5 },
+            shelf28: { x: 47.8, y: 57.5 },
+            shelf29: { x: 52.0, y: 88.6 },
+            shelf30: { x: 56.6, y: 88.6 },
+            shelf31: { x: 61.2, y: 88.6 },
+            shelf32: { x: 65.6, y: 88.6 },
+            shelf33: { x: 70.2, y: 88.6 },
+            shelf34: { x: 74.8, y: 88.6 },
+            shelf35: { x: 79.4, y: 88.6 },
+            shelf36: { x: 55.8, y: 57.2 },
+            shelf37: { x: 55.8, y: 41.8 },
+            shelf38: { x: 62.2, y: 57.2 },
+            shelf39: { x: 62.2, y: 41.8 },
+            shelf40: { x: 70.2, y: 57.2 },
+            shelf41: { x: 70.2, y: 41.8 },
+            shelf42: { x: 77.6, y: 35.0 },
+            shelf43: { x: 77.6, y: 47.8 },
+            shelf44: { x: 77.6, y: 60.5 },
+            shelf45: { x: 37.2, y: 83.8 }
         };
 
         /* ==================================================
            状態管理
            ================================================== */
         let currentType = "corridor";
-        let currentLocation = "A";
-        let previousCorridor = "A";
+        let currentLocation = "A_closed";
+        let previousCorridor = "A_closed";
         let viewer = null;
         let isMapMinimized = false;
+        let isCoordMode = false;
+        let preloadTimer = null;
+
+        if (!SHOW_COORD_HELPER) {
+            document.getElementById("coord-mode-btn").style.display = "none";
+        }
 
         const preloadedImages = new Set();
         function preloadImage(url) {
             if (!url || preloadedImages.has(url)) return;
             const img = new Image();
-            img.src = url;
+            img.src = encodeURI(url);
             preloadedImages.add(url);
+        }
+
+        /* ==================================================
+           座標調整モード（デバッグ支援）
+           ================================================== */
+        function toggleCoordMode() {
+            isCoordMode = !isCoordMode;
+            const btn = document.getElementById("coord-mode-btn");
+            const out = document.getElementById("coord-output");
+            if (isCoordMode) {
+                btn.classList.add("active");
+                btn.textContent = "📍調整中";
+                out.style.display = "block";
+                out.textContent = "地図上の点をクリックしてください";
+            } else {
+                btn.classList.remove("active");
+                btn.textContent = "📍調整";
+                out.style.display = "none";
+            }
+        }
+
+        function handleMapClick(event) {
+            if (!isCoordMode) return;
+            const inner = document.getElementById("map-inner");
+            const rect = inner.getBoundingClientRect();
+            const x = ((event.clientX - rect.left) / rect.width * 100).toFixed(1);
+            const y = ((event.clientY - rect.top) / rect.height * 100).toFixed(1);
+            const out = document.getElementById("coord-output");
+            out.textContent = `座標 → { x: ${x}, y: ${y} }`;
         }
 
         /* ==================================================
@@ -732,29 +978,42 @@
            初期化・地図のセットアップ
            ================================================== */
         function initMapPins() {
-            const wrapper = document.getElementById("map-wrapper");
-            Object.keys(corridors).forEach(key => {
-                const pos = mapPositions[key];
-                if(pos) {
+            const inner = document.getElementById("map-inner");
+            
+            // マップ上の通路ピン（A〜O）を作成
+            const mapLetters = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"];
+            mapLetters.forEach(letter => {
+                const pos = mapPositions[letter];
+                if (pos) {
                     const pin = document.createElement("div");
                     pin.className = "clickable-pin";
                     pin.style.left = pos.x + "%";
                     pin.style.top = pos.y + "%";
-                    pin.title = "通路 " + key;
-                    pin.onclick = () => moveToCorridor(key);
-                    wrapper.appendChild(pin);
+                    pin.title = (letter === "A") ? "入り口 A" : "通路 " + letter;
+                    pin.onclick = (e) => {
+                        if (isCoordMode) return;
+                        e.stopPropagation();
+                        moveToCorridor(letter === "A" ? "A_closed" : letter);
+                    };
+                    inner.appendChild(pin);
                 }
             });
+
+            // マップ上の本棚ピン（1〜45）を作成
             Object.keys(shelves).forEach(key => {
                 const pos = mapPositions["shelf" + key];
-                if(pos) {
+                if (pos) {
                     const pin = document.createElement("div");
                     pin.className = "clickable-pin";
                     pin.style.left = pos.x + "%";
                     pin.style.top = pos.y + "%";
                     pin.title = shelves[key].name;
-                    pin.onclick = () => moveToShelf(key);
-                    wrapper.appendChild(pin);
+                    pin.onclick = (e) => {
+                        if (isCoordMode) return;
+                        e.stopPropagation();
+                        moveToShelf(key);
+                    };
+                    inner.appendChild(pin);
                 }
             });
         }
@@ -772,9 +1031,9 @@
             }
         }
 
-        function updateMapMarker(locationKey) {
+        function updateMapMarker(mapKey) {
             const marker = document.getElementById("map-marker");
-            const pos = mapPositions[locationKey];
+            const pos = mapPositions[mapKey];
             if (pos) {
                 marker.style.left = pos.x + "%";
                 marker.style.top = pos.y + "%";
@@ -792,7 +1051,7 @@
             }
             viewer = pannellum.viewer("panorama", {
                 type: "equirectangular",
-                panorama: image,
+                panorama: encodeURI(image),
                 autoLoad: true,
                 showControls: true,
                 compass: false,
@@ -814,23 +1073,23 @@
         /* ==================================================
            移動ロジック
            ================================================== */
-        function moveToCorridor(location) {
+        function moveToCorridor(locationKey) {
             currentType = "corridor";
-            currentLocation = location;
+            currentLocation = locationKey;
             
-            const data = corridors[location];
+            const data = corridors[locationKey];
             changePhoto(data.image, data.yaw);
-            document.getElementById("location-name").textContent = "現在地：通路 " + data.name;
+            document.getElementById("location-name").textContent = "現在地：" + data.label;
 
-            if (location !== "A") {
+            if (locationKey !== "A_closed") {
                 document.getElementById("visitor-number").style.display = "none";
             } else {
                 document.getElementById("visitor-number").style.display = "block";
             }
 
             createButtons();
-            updateMapMarker(location);
-            preloadNextData(location);
+            updateMapMarker(data.mapKey);
+            preloadNextData(locationKey);
         }
 
         function moveToShelf(number, mode="high") {
@@ -847,7 +1106,7 @@
             currentType = "shelf";
             currentLocation = number;
             
-            previousCorridor = getCorridorFromShelf(number) || "A";
+            previousCorridor = getCorridorFromShelf(number) || "B";
             
             const data = shelves[number];
             let targetImage = data.image;
@@ -875,22 +1134,20 @@
                     return corridor;
                 }
             }
-            return "A";
+            return "B";
         }
         
+        /* 大人数同時アクセス時の帯域圧迫を防ぐため、次の通路1枚のみ1.5秒後に先読み */
         function preloadNextData(currentLoc) {
-            const currentCode = currentLoc.charCodeAt(0);
-            if (currentCode < "P".charCodeAt(0)) {
-                preloadImage(corridors[String.fromCharCode(currentCode + 1)].image);
-            }
-            const shelfList = corridorShelves[currentLoc];
-            if(shelfList) {
-                shelfList.forEach(num => {
-                    const s = shelves[num];
-                    if (s.image) preloadImage(s.image);
-                    if (s.high) preloadImage(s.high);
-                });
-            }
+            if (preloadTimer) clearTimeout(preloadTimer);
+            preloadTimer = setTimeout(() => {
+                const idx = corridorOrder.indexOf(currentLoc);
+                if (idx >= 0 && idx < corridorOrder.length - 1) {
+                    const nextLoc = corridorOrder[idx + 1];
+                    const nextCorridor = corridors[nextLoc];
+                    if (nextCorridor) preloadImage(nextCorridor.image);
+                }
+            }, 1500);
         }
 
         /* ==================================================
@@ -901,19 +1158,19 @@
             buttons.innerHTML = "";
 
             if (currentType === "corridor") {
-                const currentCode = currentLocation.charCodeAt(0);
+                const idx = corridorOrder.indexOf(currentLocation);
                 
-                if (currentCode > "A".charCodeAt(0)) {
-                    const prevLoc = String.fromCharCode(currentCode - 1);
+                if (idx > 0) {
+                    const prevLoc = corridorOrder[idx - 1];
                     const btn = document.createElement("button");
                     btn.className = "move-button";
-                    btn.textContent = "◀ もどる";
+                    btn.textContent = (currentLocation === "A_open") ? "🚪 ドアをしめる" : "◀ もどる";
                     btn.onclick = () => moveToCorridor(prevLoc);
                     buttons.appendChild(btn);
                 }
 
                 const shelfList = corridorShelves[currentLocation];
-                if(shelfList) {
+                if (shelfList) {
                     shelfList.forEach(number => {
                         const btn = document.createElement("button");
                         btn.className = "move-button";
@@ -923,19 +1180,19 @@
                     });
                 }
 
-                if (currentCode < "P".charCodeAt(0)) {
-                    const nextLoc = String.fromCharCode(currentCode + 1);
+                if (idx >= 0 && idx < corridorOrder.length - 1) {
+                    const nextLoc = corridorOrder[idx + 1];
                     const btn = document.createElement("button");
                     btn.className = "move-button";
-                    btn.textContent = "すすむ ▶";
+                    btn.textContent = (currentLocation === "A_closed") ? "🚪 ドアをあける ▶" : "すすむ ▶";
                     btn.onclick = () => moveToCorridor(nextLoc);
                     buttons.appendChild(btn);
                 }
-                if (currentLocation === "P") {
+                if (currentLocation === "O") {
                     const btn = document.createElement("button");
                     btn.className = "move-button";
-                    btn.textContent = "すすむ ▶ (Cへ)";
-                    btn.onclick = () => moveToCorridor("C");
+                    btn.textContent = "すすむ ▶ (Bへ)";
+                    btn.onclick = () => moveToCorridor("B");
                     buttons.appendChild(btn);
                 }
             }
@@ -993,7 +1250,7 @@
         function startLibrary() {
             document.getElementById("start-screen").style.display = "none";
             initMapPins();
-            moveToCorridor("A");
+            moveToCorridor("A_closed");
         }
 
         /* ==================================================
